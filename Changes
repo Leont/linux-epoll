@@ -1,6 +1,7 @@
 Revision history for Linux-Epoll
 
 {{$NEXT}}
+          - Force POSIX definition of strerror_r
 
 0.020     2026-11-16 19:12:46+01:00 Europe/Brussels
           - Don't leave freed globs in stash
