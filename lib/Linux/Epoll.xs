@@ -185,13 +185,11 @@ static SV* S_event_bits_to_hash(pTHX_ UV bits) {
 MODULE = Linux::Epoll				PACKAGE = Linux::Epoll
 
 SV* new(const char* package)
-	PREINIT:
-		int fd;
 	CODE: 
 #ifdef EPOLL_CLOEXEC
-		fd = epoll_create1(EPOLL_CLOEXEC);
+		int fd = epoll_create1(EPOLL_CLOEXEC);
 #else
-		fd = epoll_create(0);
+		int fd = epoll_create(0);
 #endif
 		if (fd < 0) 
 			die_sys("Couldn't open epollfd: %s");
@@ -201,15 +199,12 @@ SV* new(const char* package)
 		RETVAL
 
 const char* add(SV* self, SV* fh, SV* events, SV* callback)
-	PREINIT:
-		int efd, ofd;
-		struct epoll_event event;
-		CV* real_callback;
 	CODE:
-		efd = get_fd(self);
-		ofd = get_fd(fh);
+		int efd = get_fd(self);
+		int ofd = get_fd(fh);
+		CV* real_callback = extract_cv(callback);
+		struct epoll_event event;
 		event.events = event_names_to_bits(events);
-		real_callback = extract_cv(callback);
 		event.data.ptr = real_callback;
 		if (epoll_ctl(efd, EPOLL_CTL_ADD, ofd, &event) == -1) {
 			if (GIMME_V != G_VOID && (errno == EEXIST || errno == EPERM))
@@ -223,15 +218,12 @@ const char* add(SV* self, SV* fh, SV* events, SV* callback)
 		RETVAL
 
 const char* modify(SV* self, SV* fh, SV* events, SV* callback)
-	PREINIT:
-		int efd, ofd;
-		struct epoll_event event;
-		CV* real_callback;
 	CODE:
-		efd = get_fd(self);
-		ofd = get_fd(fh);
+		int efd = get_fd(self);
+		int ofd = get_fd(fh);
+		CV* real_callback = extract_cv(callback);
+		struct epoll_event event;
 		event.events = event_names_to_bits(events);
-		real_callback = extract_cv(callback);
 		event.data.ptr = real_callback;
 		if (epoll_ctl(efd, EPOLL_CTL_MOD, ofd, &event) == -1) {
 			if (GIMME_V != G_VOID && errno == ENOENT)
@@ -245,11 +237,9 @@ const char* modify(SV* self, SV* fh, SV* events, SV* callback)
 		RETVAL
 
 const char* delete(SV* self, SV* fh)
-	PREINIT:
-		int efd, ofd;
 	CODE:
-		efd = get_fd(self);
-		ofd = get_fd(fh);
+		int efd = get_fd(self);
+		int ofd = get_fd(fh);
 		if (epoll_ctl(efd, EPOLL_CTL_DEL, ofd, NULL) == -1) {
 			if (GIMME_V != G_VOID && errno == ENOENT)
 				XSRETURN_EMPTY;
@@ -262,18 +252,13 @@ const char* delete(SV* self, SV* fh)
 		RETVAL
 
 int wait(SV* self, ssize_t maxevents = 1, SV* timeout = undef, sigset_t* sigset = NULL)
-	PREINIT:
-		int efd, i;
-		int real_timeout;
-		const sigset_t* real_sigset;
-		struct epoll_event* events;
 	CODE:
 		if (maxevents <= 0)
 			Perl_croak(aTHX_ "Can't wait for a non-positive number of events (maxevents = %ld)", maxevents);
-		efd = get_fd(self);
-		real_timeout = SvOK(timeout) ? (int)ceil(SvNV(timeout) * 1000) : -1;
+		int efd = get_fd(self);
+		int real_timeout = SvOK(timeout) ? (int)ceil(SvNV(timeout) * 1000) : -1;
 
-		events = alloca(sizeof(struct epoll_event) * maxevents);
+		struct epoll_event* events = alloca(sizeof(struct epoll_event) * maxevents);
 		RETVAL = epoll_pwait(efd, events, maxevents, real_timeout, sigset);
 		if (RETVAL == -1) {
 			if (errno != EINTR)
@@ -281,6 +266,7 @@ int wait(SV* self, ssize_t maxevents = 1, SV* timeout = undef, sigset_t* sigset 
 			PERL_ASYNC_CHECK();
 			XSRETURN_EMPTY;
 		}
+		int i;
 		for (i = 0; i < RETVAL; ++i) {
 			SV* tmp = (SV*)events[i].data.ptr;
 			SvREFCNT_inc(tmp);
