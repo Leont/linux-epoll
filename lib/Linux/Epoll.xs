@@ -258,7 +258,7 @@ int wait(SV* self, ssize_t maxevents = 1, SV* timeout = undef, sigset_t* sigset 
 		int efd = get_fd(self);
 		int real_timeout = SvOK(timeout) ? (int)ceil(SvNV(timeout) * 1000) : -1;
 
-		struct epoll_event* events = alloca(sizeof(struct epoll_event) * maxevents);
+		struct epoll_event events[maxevents];
 		RETVAL = epoll_pwait(efd, events, maxevents, real_timeout, sigset);
 		if (RETVAL == -1) {
 			if (errno != EINTR)
