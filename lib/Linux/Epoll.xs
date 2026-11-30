@@ -63,8 +63,7 @@ static map events = {
 static uint32_t S_get_eventid(pTHX_ SV* event) {
 	STRLEN len;
 	const char* event_name = SvPV(event, len);
-	size_t i;
-	for (i = 0; i < sizeof events / sizeof *events; ++i) {
+	for (size_t i = 0; i < sizeof events / sizeof *events; ++i) {
 		if (events[i].keylen == len && strEQ(events[i].key, event_name))
 			return events[i].value;
 	}
@@ -76,11 +75,10 @@ static uint32_t S_event_names_to_bits(pTHX_ SV* names) {
 	if (SvROK(names)) {
 		AV* array = (AV*)SvRV(names);
 		uint32_t ret = 0;
-		int i, len;
 		if (SvTYPE(array) != SVt_PVAV)
 			Perl_croak(aTHX_ "event names must be string or arrayref");
-		len = av_len(array) + 1;
-		for (i = 0; i < len; ++i) {
+		int len = av_len(array) + 1;
+		for (int i = 0; i < len; ++i) {
 			SV** elem = av_fetch(array, i, FALSE);
 			ret |= get_eventid(*elem);
 		}
@@ -92,8 +90,7 @@ static uint32_t S_event_names_to_bits(pTHX_ SV* names) {
 #define event_names_to_bits(name) S_event_names_to_bits(aTHX_ name)
 
 static entry* S_get_event_name(pTHX_ uint32_t event_bit) {
-	size_t i;
-	for (i = 0; i < sizeof events / sizeof *events; ++i)
+	for (size_t i = 0; i < sizeof events / sizeof *events; ++i)
 		if (events[i].value == event_bit)
 			return &events[i];
 	Perl_croak(aTHX_ "No such event type '%d' known", event_bit);
@@ -167,9 +164,8 @@ static SV* S_io_fdopen(pTHX_ int fd, const char* package) {
 #define io_fdopen(fd, package) S_io_fdopen(aTHX_ fd, package)
 
 static SV* S_event_bits_to_hash(pTHX_ UV bits) {
-	int shift;
 	HV* ret = newHV();
-	for (shift = 0; shift < 32; ++shift) {
+	for (int shift = 0; shift < 32; ++shift) {
 		int bit_value = 1 << shift;
 		if (bits & bit_value) {
 			entry* tmp = get_event_name(bit_value);
@@ -266,13 +262,12 @@ int wait(SV* self, ssize_t maxevents = 1, SV* timeout = undef, sigset_t* sigset 
 			PERL_ASYNC_CHECK();
 			XSRETURN_EMPTY;
 		}
-		int i;
-		for (i = 0; i < RETVAL; ++i) {
+		for (int i = 0; i < RETVAL; ++i) {
 			SV* tmp = (SV*)events[i].data.ptr;
 			SvREFCNT_inc(tmp);
 			SAVEFREESV(tmp);
 		}
-		for (i = 0; i < RETVAL; ++i) {
+		for (int i = 0; i < RETVAL; ++i) {
 			CV* callback = (CV*) events[i].data.ptr;
 			PUSHMARK(SP);
 			mXPUSHs(event_bits_to_hash(events[i].events));
